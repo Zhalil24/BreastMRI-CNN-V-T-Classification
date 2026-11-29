@@ -62,7 +62,7 @@ Aynı gruptaki CNN ve ViT modelleri **birebir aynı reçeteyi** kullanır.
 
 | Teknik | Baseline | Optimize |
 |---|---|---|
-| Eğitilen katmanlar | Yalnızca sınıflandırma başı (backbone donuk, BatchNorm eval modunda) | Tüm katmanlar (CNN ve ViT için aynı) |
+| Eğitilen katmanlar | Yalnızca sınıflandırma başı (backbone donuk, BatchNorm eval modunda) | CNN: tüm katmanlar · ViT: son bloklar (aşağıda) |
 | Optimizer | Adam | AdamW |
 | Learning rate | 1e-3 | 1e-4 |
 | Weight decay | 0 | 1e-4 |
@@ -74,9 +74,16 @@ Aynı gruptaki CNN ve ViT modelleri **birebir aynı reçeteyi** kullanır.
 
 **Augmentation (yalnızca optimize deneylerde ve yalnızca train görüntülerine):** ±15° rastgele döndürme, yatay ve dikey çevirme (p = 0,5), %5 kaydırma ve 0,95–1,05 ölçekleme, parlaklık ve kontrast ±0,15, random erasing (p = 0,15).
 
-**Optimize deneyde ince ayar kapsamı.** CNN'lerde ve ViT'lerde (Swin-T dahil) bütün katmanlar eğitilir; iki aile arasında reçete ya da kapsam farkı yoktur.
+**Optimize deneyde ince ayar kapsamı.** CNN ile ViT arasındaki tek fark budur:
 
-Optimize ViT grubu daha önce sadece son blokları açarak (ViT: son 4 encoder bloğu, Swin-T: son stage) da çalıştırılmıştı. O sonuçlar silinmedi; Drive'da `holdout5/_arsiv/optimized_vit__tam-ft/` klasöründe duruyor ve ince ayar kapsamının etkisini gösteren bir ablasyon olarak kullanılabilir.
+| Model | Eğitime açılan kısım |
+|---|---|
+| CNN'ler | Tüm katmanlar (full fine-tuning) |
+| ViT-B/16, ViT-B/32 | Son 4/12 encoder bloğu, son LayerNorm ve head |
+| ViT-L/16, ViT-L/32 | Son 4/24 encoder bloğu, son LayerNorm ve head |
+| Swin-T | Son stage (`features.7`), son norm ve head |
+
+ViT'lerde tüm katmanları aynı reçeteyle (AdamW, lr 1e-4, warmup yok) eğitmek de denendi. Bu ayarla ViT-B modelleri kararsız kaldı: ViT-B/16 %83,5 ± 15,3, ViT-B/32 %59,9 ± 1,1 test doğruluğu verdi (yüksek learning rate ön eğitimli ağırlıkları bozdu). Bu denemenin sonuçları Drive'da `holdout5/_arsiv/optimized_vit__kismi-ft/` klasöründe saklanıyor ve ablasyon olarak kullanılabilir.
 
 Bütün ayarlar notebook'un ilk hücresinde (`COMMON`, `RECIPES`, `FT_SCOPE`, `AUGMENT`) tanımlıdır. Her grup çalıştırıldığında kullanılan ayarlar `config.json` dosyasına kaydedilir.
 
